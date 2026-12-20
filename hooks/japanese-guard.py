@@ -207,6 +207,12 @@ def english_passages(transcript_path, entries=None):
 
 
 def main():
+    # Windows は標準入出力の既定の文字コードが UTF-8 ではなく、hook の入力（UTF-8 の JSON）を読めない
+    for stream in (sys.stdin, sys.stdout):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
     if len(sys.argv) == 3 and sys.argv[1] == "--check":
         hits = english_passages(sys.argv[2])
         print("\n".join(hits) if hits else "英語主体の本文はありません")
