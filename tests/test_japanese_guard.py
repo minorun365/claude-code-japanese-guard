@@ -15,6 +15,10 @@ def user(text):
     return {"type": "user", "message": {"role": "user", "content": text}}
 
 
+def meta(text):
+    return {"type": "user", "isMeta": True, "message": {"role": "user", "content": text}}
+
+
 def tool_result():
     return {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "ok"}]}}
 
@@ -66,6 +70,9 @@ EN_MID = ("I have finished reading the configuration files.\n"
           "Next I will update the build script, run the tests again, and report the results once everything passes.")
 EN_ONE_LINE = "Register the page in the index after the existing entry, then publish it and check the build log."
 JA_MID = "設定ファイルを読み終えました。次はビルドスクリプトを直して、テストを流し直します。"
+CROSS = 'Another Claude session sent a message: <cross-session-message from="local_x">次をお願いします</cross-session-message>'
+CROSS_IDLE = "[Cross-session idle notice] 前のセッションは待機中です。"
+FEEDBACK = "Stop hook feedback: このターンの本文に、英語で書いた箇所があります。"
 
 cases = [
     ("英語の本文は差し戻す", [user("公開して"), assistant(EN)], False, True),
@@ -96,6 +103,14 @@ cases = [
         assistant("No response requested.")], False, True),
     ("次の一手の箱が日本語なら通す", [user("公開して"), wrap_up(JA, "公開しますか？",
         [{"label": "公開する"}]), tool_result(), assistant("（応答なし）")], False, False),
+    ("別セッションのメッセージで始まったターンは、前のターンの英語で差し戻さない", [user("公開して"), assistant(EN),
+        meta(FEEDBACK), assistant(JA), meta(CROSS), assistant(JA)], False, False),
+    ("別セッションの待機通知で始まったターンも、前のターンの英語で差し戻さない", [user("公開して"), assistant(EN),
+        meta(CROSS_IDLE), assistant(JA)], False, False),
+    ("別セッションのメッセージの後に書いた英語は差し戻す", [user("公開して"), assistant(JA), meta(CROSS),
+        assistant(EN)], False, True),
+    ("Stop hook の差し戻し (isMeta) はターンの境界にしない", [user("公開して"), assistant(EN), meta(FEEDBACK),
+        assistant(JA)], False, True),
 ]
 
 failed = 0

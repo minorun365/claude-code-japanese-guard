@@ -122,11 +122,19 @@ def head(text, label=""):
     return label + text.strip().splitlines()[0][:80]
 
 
+# isMeta の user エントリでも、新しいターンを始めるもの（別のセッションから届いたメッセージ）。
+# これを境界にしないと、前のターンの英語を拾い直して差し戻す。
+# Stop hook の差し戻しや skill の本文など、ターンの途中に入る isMeta は境界にしない
+NEW_TURN_META_PREFIXES = ("Another Claude session sent a message", "[Cross-session idle notice]")
+
+
 def is_user_turn(entry):
     """ユーザーが入力した発言か（ツール結果やメタ情報の user エントリを除く）"""
-    if entry.get("type") != "user" or entry.get("isMeta"):
+    if entry.get("type") != "user":
         return False
     content = entry.get("message", {}).get("content")
+    if entry.get("isMeta"):
+        return isinstance(content, str) and content.lstrip().startswith(NEW_TURN_META_PREFIXES)
     if isinstance(content, str):
         return True
     if isinstance(content, list):
